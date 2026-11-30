@@ -3,12 +3,115 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0f172a">
-  <meta name="description" content="Energy-aware hybrid inference router: keep short or private prompts on-device with Gemini Nano, escalate long or image work to the cloud through Firebase AI Logic, and inspect source, latency, and uncalibrated estimates.">
+  <meta name="text-scale" content="scale">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#eef2f6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Energy-aware hybrid inference router: keep short or private prompts on-device with Gemini Nano, escalate long text or images to the cloud through Firebase AI Logic, and inspect source, latency, and uncalibrated estimates.">
   <title>Hybrid Thermo Router</title>
 </head>
 <body>
-  <div id="app"></div>
+  <a href="#workspace-heading" class="skip-link visually-hidden">Skip to workspace</a>
+  <div id="app">
+    <header class="site-header">
+      <div class="topbar"><span class="topbar-name">Hybrid Thermo Router</span><span id="mode-badge" class="badge">MOCK · NO AI RUNNING</span></div>
+      <div class="hero">
+        <p class="eyebrow">#BUILDHYBRIDAI · ENERGY-AWARE HYBRID ROUTING</p>
+        <h1>Hybrid Thermo Router</h1>
+        <p class="lead">Keep short or private work on this device with Gemini Nano. Escalate long text or images to a cloud Gemini model through Firebase AI Logic. Every request shows why it was routed, which source actually ran, wall latency, and uncalibrated energy and cost estimates — not measured savings.</p>
+        <ul class="policy" role="list">
+          <li><strong>Private, offline, or battery</strong> On-device only. Long or image tasks are blocked so the prompt is not sent to the cloud.</li>
+          <li><strong>Short public text</strong> Prefer on-device Nano. Firebase may fall back to the cloud if the local model is unavailable.</li>
+          <li><strong>Long text or an image</strong> Explicit cloud route, only when policy allows. All real inference goes through Firebase AI Logic.</li>
+        </ul>
+      </div>
+    </header>
+    <div class="workspace-layout">
+      <main class="workspace">
+        <h2 id="workspace-heading" tabindex="-1">Request Workspace</h2>
+        <form id="request-form" method="post" aria-labelledby="workspace-heading">
+          <div class="controls">
+            <div class="field">
+              <label for="execution">Execution</label>
+              <select id="execution" name="execution">
+                <option value="MOCK">Mock — deterministic fixture</option>
+                <option value="FIREBASE" id="execution-firebase" disabled>Firebase — real inference (config needed)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="power">Power Policy</label>
+              <select id="power" name="power" aria-describedby="environment">
+                <option value="auto">Auto (detect when supported)</option>
+                <option value="plugged">Simulate plugged in</option>
+                <option value="battery">Simulate on battery</option>
+              </select>
+            </div>
+          </div>
+          <p id="environment" class="meta"></p>
+          <fieldset class="checks" aria-describedby="policy-notice">
+            <legend>Routing Constraints</legend>
+            <div class="check-row">
+              <input type="checkbox" id="private" name="private">
+              <label for="private">Private — never send prompt to cloud</label>
+            </div>
+            <div class="check-row">
+              <input type="checkbox" id="offline" name="offline">
+              <label for="offline">Simulate offline</label>
+            </div>
+            <div class="check-row" id="mock-control">
+              <input type="checkbox" id="device" name="device" checked>
+              <label for="device">Mock Nano available</label>
+            </div>
+          </fieldset>
+          <p id="policy-notice" class="notice">Short public prompts may fall back to cloud. Private, offline, or battery requests are local-only. Long/image tasks are blocked under those restrictions. Local-only does not mean the SDK makes no metadata or attestation network calls.</p>
+          <div class="controls prepare-row">
+            <button type="button" id="prepare">Prepare Nano (Firebase mode)</button>
+            <span id="preparation" role="status">Mock needs no model download.</span>
+          </div>
+          <div class="field">
+            <label for="prompt">Single-turn Prompt <span aria-hidden="true">*</span></label>
+            <p id="prompt-hint" class="meta">1–24,000 characters. Short public prompts (≤1,200 chars) prefer on-device Nano.</p>
+            <textarea id="prompt" name="prompt" maxlength="24000" rows="7" required aria-describedby="prompt-hint" placeholder="Summarize these field notes in 3 bullet points…">Summarize these field notes: inspect the sensor, replace the seal, and retest tomorrow.</textarea>
+            <p id="prompt-error" class="field-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="image">Optional Image</label>
+            <p id="image-hint" class="meta">Optional · JPEG or PNG, max 4 MiB, routes to cloud when policy allows.</p>
+            <input type="file" id="image" name="image" accept="image/jpeg,image/png" aria-describedby="image-hint">
+            <p id="image-error" class="field-error" hidden></p>
+          </div>
+          <div id="route-preview" class="route" aria-live="polite">
+            <p class="route-mode"></p>
+            <p class="route-why"></p>
+            <p class="route-means"></p>
+          </div>
+          <div class="actions">
+            <button type="submit" id="run">Run Request</button>
+            <button type="button" id="long-example" class="secondary">Load Long Example</button>
+            <button type="button" id="short-example" class="secondary">Load Short Example</button>
+          </div>
+        </form>
+        <p id="status" role="status">Ready in mock mode. No Firebase credentials required.</p>
+        <h2>Output</h2>
+        <pre id="output" aria-live="polite">Run a request to see a labeled fixture or a real Firebase response.</pre>
+      </main>
+      <aside aria-labelledby="trace-heading">
+        <div class="trace-title">
+          <h2 id="trace-heading">Live Request Trace</h2>
+          <button id="export" class="secondary" type="button">Export Trace</button>
+        </div>
+        <p class="meta">Newest first · memory only · prompt and output omitted. Requested mode and actual source are listed separately.</p>
+        <div id="traces"><p class="empty">No requests yet. Try short text, then disable mock Nano to exercise fallback.</p></div>
+        <details>
+          <summary>Estimate Method &amp; Limits</summary>
+          <p>Energy is an illustrative client-only estimate: assumed 10 W for local or 2 W for cloud-waiting × wall seconds / 3600 = Wh. These uncalibrated assumptions are not measured power, total AI energy, carbon, or proof of savings. Server energy is unknown.</p>
+          <p>Text cost uses ceil(characters / 4) × configured USD per million tokens. Cloud pricing is unknown until verified rates are configured; image cost is not modeled. Local provider inference fee is $0, not zero total operating cost. Mock estimates are hypothetical.</p>
+          <p>The 1,200-character routing threshold is a conservative product heuristic, not a model token limit. Battery-local routing is a requested policy, not evidence that local inference saves battery.</p>
+        </details>
+      </aside>
+    </div>
+    <footer>Apache-2.0 · solo entry by Igor Holt · all real inference through Firebase AI Logic · estimates are uncalibrated · no measured efficiency claims</footer>
+  </div>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
