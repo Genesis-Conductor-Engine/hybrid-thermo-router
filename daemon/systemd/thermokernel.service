@@ -1,0 +1,18 @@
+[Unit]
+Description=Thermokernel NVIDIA GPU thermal daemon
+After=network.target nvidia-persistenced.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/thermokernel /etc/thermokernel/thermokernel.conf
+Restart=on-failure
+RestartSec=5
+
+# NVML needs access to NVIDIA device nodes.
+# If running as root this is not required, but for a dedicated user uncomment:
+# User=thermokernel
+# Group=thermokernel
+# SupplementaryGroups=video
+
+[Install]
+WantedBy=multi-user.target
