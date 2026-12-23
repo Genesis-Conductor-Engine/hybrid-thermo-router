@@ -52,9 +52,45 @@ Recorded results, including real `ON_DEVICE` runs on Chrome 157 and `IN_CLOUD` r
 
 No raw prompts, images, or answers are written to persistent storage or trace exports. The trace is memory-only (last 30), with safe text output and sanitized errors. The service worker caches public static assets only, not requests or responses.
 
+## Thermokernel GPU daemon
+
+The repository now includes a C++ NVIDIA GPU thermal daemon in `daemon/`. It monitors N GPUs via NVML, applies configurable fan curves, throttles power/clock at high temperatures, and exposes both a JSON status endpoint and Prometheus metrics. A live GPU monitor panel is integrated into the web UI.
+
+### Build the daemon
+
+```sh
+cd daemon
+mkdir -p build && cd build
+cmake ..
+make -j$(nproc)
+```
+
+> The container used for development has clang++ misconfigured for libstdc++; if `cmake` fails with `cannot find -lstdc++`, run `CXX=/usr/bin/g++ cmake ..` instead.
+
+### Run the daemon
+
+```sh
+./daemon/build/thermokernel daemon/config/thermokernel.conf
+```
+
+### Web UI integration
+
+- `http://localhost:9090/api/status` — JSON GPU status.
+- `http://localhost:9090/metrics` — Prometheus metrics.
+
+During `npm run dev`, Vite proxies `/api/status` and `/metrics` to the daemon. The GPU monitor panel polls `/api/status` every 2 seconds. Set `VITE_THERMOKERNEL_URL` to override the daemon origin in production builds.
+
+### Torx.ai / CUDA-Q hooks
+
+The daemon includes extensible workload hints for Torx.ai and NVIDIA CUDA-Q. Real process detection can be added in `daemon/src/workload_hooks.cpp` or loaded as a shared object via `workload_plugin_path` in the config.
+
+### Colab / Kaggle
+
+See `daemon/notebooks/colab_kaggle_setup.ipynb` for a notebook that installs build tools, compiles the daemon, runs it in the background, and polls it from Python.
+
 ## Files
 
-`src/router.ts`: pure policy. `firebase-adapter.ts`: lazy real SDK adapter and App Check (Enterprise or v3). `mock.ts`: fixture adapter. `estimates.ts`: explicit estimation method. `trusted-sw.ts`: Trusted Types policy that allows only the first-party `/sw.js` service-worker URL. `main.ts`: workspace, routing explanation, and trace UI. `firebase.json`: Hosting config for `dist`, with security headers on every route and no-cache for `/sw.js`.
+`src/router.ts`: pure policy. `firebase-adapter.ts`: lazy real SDK adapter and App Check (Enterprise or v3). `mock.ts`: fixture adapter. `estimates.ts`: explicit estimation method. `trusted-sw.ts`: Trusted Types policy that allows only the first-party `/sw.js` service-worker URL. `main.ts`: workspace, routing explanation, trace UI, and GPU monitor. `firebase.json`: Hosting config for `dist`, with security headers on every route and no-cache for `/sw.js`.
 
 ## Work before and during the submission period
 

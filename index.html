@@ -110,6 +110,13 @@
         </details>
       </aside>
     </div>
+    <section class="gpu-monitor" aria-labelledby="gpu-heading">
+      <div class="gpu-monitor-header">
+        <h2 id="gpu-heading">Thermokernel GPU Monitor</h2>
+        <p class="meta" id="gpu-status" role="status">Waiting for daemon on <code>/api/status</code>…</p>
+      </div>
+      <div id="gpu-cards" class="gpu-cards"><p class="empty">No GPU data yet. Run the Thermokernel daemon locally to see live telemetry.</p></div>
+    </section>
     <footer>Apache-2.0 · solo entry by Igor Holt · all real inference through Firebase AI Logic · estimates are uncalibrated · no measured efficiency claims</footer>
   </div>
   <script type="module" src="/src/main.ts"></script>

@@ -4,8 +4,10 @@ import { MockAdapter } from './mock';
 import { estimate } from './estimates';
 import { firebaseConfigured } from './firebase-config';
 import { resolveServiceWorkerUrl, SERVICE_WORKER_PATH, type TrustedTypesPolicyFactoryLike } from './trusted-sw';
+import { GpuMonitor } from './gpu-monitor';
 import type { FirebaseAdapter } from './firebase-adapter';
 import type { Context, Power, RequestInput, RouteDecision, Trace } from './types';
+import type { GpuSample } from './types/gpu';
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const form = el<HTMLFormElement>('request-form');
@@ -288,3 +290,63 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   }
 }
 preview();
+
+const gpuCards = el('gpu-cards');
+const gpuStatus = el('gpu-status');
+
+function renderGpuCards(samples: GpuSample[]) {
+  gpuCards.replaceChildren();
+  if (!samples.length) {
+    const empty = document.createElement('p');
+    empty.className = 'empty';
+    empty.textContent = 'No GPUs reported by the daemon.';
+    gpuCards.append(empty);
+    return;
+  }
+  for (const gpu of samples) {
+    const card = document.createElement('article');
+    card.className = 'gpu-card';
+    const tempClass = gpu.temperature_c >= 85 ? 'temp-hot' : gpu.temperature_c >= 70 ? 'temp-warm' : 'temp-cool';
+    const title = document.createElement('h3');
+    title.textContent = `${gpu.name} · GPU ${gpu.index}`;
+    if (gpu.workload_tag) {
+      const tag = document.createElement('span');
+      tag.className = 'workload-tag';
+      tag.textContent = gpu.workload_tag;
+      title.append(tag);
+    }
+    card.append(title);
+    const grid = document.createElement('dl');
+    grid.className = 'gpu-metrics';
+    const rows = [
+      ['Temp', `${gpu.temperature_c} °C`, tempClass],
+      ['Fan', `${gpu.fan_speed_pct}%${gpu.fan_control_active ? ' · auto' : ''}`],
+      ['Power', `${gpu.power_draw_w} / ${gpu.current_power_limit_w} W`],
+      ['GPU util', `${gpu.gpu_utilization_pct}%`],
+      ['Memory', `${gpu.memory_used_mb} / ${gpu.memory_total_mb} MB`],
+      ['SM clock', `${gpu.sm_clock_mhz} MHz`],
+      ['Throttle', gpu.throttle_active ? 'active' : 'off', gpu.throttle_active ? 'throttle-on' : '']
+    ];
+    for (const [label, value, cls] of rows) {
+      const dt = document.createElement('dt');
+      dt.textContent = label;
+      const dd = document.createElement('dd');
+      dd.textContent = value;
+      if (cls) dd.className = cls;
+      grid.append(dt, dd);
+    }
+    card.append(grid);
+    gpuCards.append(card);
+  }
+}
+
+const gpuMonitor = new GpuMonitor(
+  samples => {
+    gpuStatus.textContent = `Last update: ${new Date().toLocaleTimeString()} · ${samples.length} GPU(s)`;
+    renderGpuCards(samples);
+  },
+  err => {
+    gpuStatus.textContent = `Daemon unavailable: ${err}. Set VITE_THERMOKERNEL_URL or run the daemon locally.`;
+  }
+);
+gpuMonitor.start();
