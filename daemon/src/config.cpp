@@ -75,6 +75,7 @@ DaemonConfig load_config(const std::string& path) {
             if (key == "throttle_enabled") current->throttle_enabled = (val == "true" || val == "1");
         } else {
             if (key == "http_port") cfg.http_port = parse_int(val);
+            if (key == "http_bind") cfg.http_bind = val.empty() ? "127.0.0.1" : val;
             if (key == "poll_interval_ms") cfg.poll_interval_ms = parse_int(val);
             if (key == "workload_plugin_path") cfg.workload_plugin_path = val;
         }

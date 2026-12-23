@@ -18,7 +18,8 @@
 
 namespace thermokernel {
 
-HttpServer::HttpServer(int port, RequestHandler handler) : port_(port), handler_(handler) {}
+HttpServer::HttpServer(const std::string& bind_addr, int port, RequestHandler handler)
+    : bind_addr_(bind_addr.empty() ? "127.0.0.1" : bind_addr), port_(port), handler_(handler) {}
 
 HttpServer::~HttpServer() { stop(); }
 
@@ -36,18 +37,21 @@ bool HttpServer::start() {
 
     sockaddr_in addr{};
     addr.sin_family = AF_INET;
-    addr.sin_addr.s_addr = INADDR_ANY;
     addr.sin_port = htons(static_cast<uint16_t>(port_));
+    if (inet_pton(AF_INET, bind_addr_.c_str(), &addr.sin_addr) != 1) {
+        std::cerr << "Invalid bind address: " << bind_addr_ << "\n";
+        return false;
+    }
 
     if (bind(listen_fd_, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) < 0) {
-        std::cerr << "Failed to bind port " << port_ << "\n";
+        std::cerr << "Failed to bind " << bind_addr_ << ":" << port_ << "\n";
         return false;
     }
     if (listen(listen_fd_, 64) < 0) return false;
 
     running_ = true;
     accept_thread_ = std::thread(&HttpServer::accept_loop, this);
-    std::cout << "HTTP server listening on port " << port_ << "\n";
+    std::cout << "HTTP server listening on " << bind_addr_ << ":" << port_ << "\n";
     return true;
 }
 
@@ -81,9 +85,15 @@ static std::string url_decode(const std::string& s) {
     std::string out;
     for (size_t i = 0; i < s.size(); ++i) {
         if (s[i] == '%' && i + 2 < s.size()) {
-            int hex = std::stoi(s.substr(i + 1, 2), nullptr, 16);
-            out.push_back(static_cast<char>(hex));
-            i += 2;
+            try {
+                int hex = std::stoi(s.substr(i + 1, 2), nullptr, 16);
+                if (hex < 0 || hex > 255) return out;
+                out.push_back(static_cast<char>(hex));
+                i += 2;
+            } catch (...) {
+                // Malformed percent-encoding: leave the '%' literal.
+                out.push_back(s[i]);
+            }
         } else if (s[i] == '+') {
             out.push_back(' ');
         } else {

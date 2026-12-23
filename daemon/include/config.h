@@ -27,6 +27,7 @@ struct GpuConfig {
 
 struct DaemonConfig {
     int http_port{9090};
+    std::string http_bind{"127.0.0.1"};  // localhost-only by default for safety
     std::string metrics_path{"/metrics"};
     std::string api_path{"/api/status"};
     int poll_interval_ms{1000};

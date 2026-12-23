@@ -69,7 +69,7 @@ int main(int argc, char* argv[]) {
     hooks.push_back(WorkloadHooks::torx_heuristic());
 
     ThermalController controller(&nvml, g_config);
-    HttpServer server(g_config.http_port, http_handler);
+    HttpServer server(g_config.http_bind, g_config.http_port, http_handler);
     if (!server.start()) {
         std::cerr << "Failed to start HTTP server on port " << g_config.http_port << "\n";
         return 1;

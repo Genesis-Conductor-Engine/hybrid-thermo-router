@@ -14,7 +14,7 @@ using RequestHandler = std::function<std::pair<int, std::string>(const std::stri
 
 class HttpServer {
    public:
-    HttpServer(int port, RequestHandler handler);
+    HttpServer(const std::string& bind_addr, int port, RequestHandler handler);
     ~HttpServer();
 
     bool start();
@@ -25,6 +25,7 @@ class HttpServer {
     void accept_loop();
     void handle_client(int client_fd);
 
+    std::string bind_addr_;
     int port_;
     int listen_fd_{-1};
     std::atomic<bool> running_{false};
