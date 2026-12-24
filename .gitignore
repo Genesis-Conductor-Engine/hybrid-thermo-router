@@ -11,3 +11,6 @@ playwright-report/
 
 # Local App Check debug token (dev only). Never commit.
 .appcheck-debug-token
+
+# Daemon build artifacts
+daemon/build/

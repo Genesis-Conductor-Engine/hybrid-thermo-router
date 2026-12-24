@@ -37,6 +37,8 @@ function readDevAppCheckDebugToken(): string | undefined {
   return undefined;
 }
 
+const THERMOKERNEL_TARGET = process.env.VITE_THERMOKERNEL_URL ?? 'http://127.0.0.1:9090';
+
 export default defineConfig(({ command }) => {
   const devToken = command === 'serve' ? readDevAppCheckDebugToken() : undefined;
   return {
@@ -44,6 +46,12 @@ export default defineConfig(({ command }) => {
       __APP_CHECK_DEBUG_TOKEN__: devToken ? JSON.stringify(devToken) : 'undefined'
     },
     plugins: [offlineShell()],
-    build: { target: 'es2022' }
+    build: { target: 'es2022' },
+    server: {
+      proxy: {
+        '/api/status': THERMOKERNEL_TARGET,
+        '/metrics': THERMOKERNEL_TARGET
+      }
+    }
   };
 });
